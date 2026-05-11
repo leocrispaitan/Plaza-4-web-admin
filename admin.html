@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Plaza 4 · Panel Administrativo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --plaza-red: #EE121F;
+    --plaza-red-dark: #c40e19;
+    --plaza-red-light: #fff1f1;
+    --plaza-white: #FFFFFF;
+    --plaza-gray: #F3F4F6;
+    --plaza-gray-mid: #e5e7eb;
+    --plaza-gray-dark: #6b7280;
+    --plaza-text: #111827;
+    --sidebar-w: 260px;
+    --sidebar-w-collapsed: 72px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Barlow', sans-serif; background: var(--plaza-gray); color: var(--plaza-text); overflow-x: hidden; }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    position: fixed; top: 0; left: 0; height: 100vh;
+    width: var(--sidebar-w);
+    background: #111827;
+    display: flex; flex-direction: column;
+    transition: width 0.3s cubic-bezier(.4,0,.2,1);
+    z-index: 100; overflow: hidden;
+  }
+  #sidebar.collapsed { width: var(--sidebar-w-collapsed); }
+  .sidebar-logo {
+    display: flex; align-items: center; gap: 10px;
+    padding: 20px 16px 20px 20px;
+    border-bottom: 1px solid #1f2937;
+    min-height: 72px;
+  }
+  .logo-badge {
+    min-width: 40px; height: 40px;
+    background: var(--plaza-red);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800; font-size: 14px; color: white;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  .logo-text { white-space: nowrap; overflow: hidden; transition: opacity 0.2s; }
+  .logo-text h1 { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 20px; color: white; letter-spacing: 1px; line-height: 1; }
+  .logo-text p { font-size: 10px; color: #6b7280; letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+  #sidebar.collapsed .logo-text { opacity: 0; pointer-events: none; }
+
+  .nav-section { padding: 12px 0; }
+  .nav-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #4b5563; padding: 4px 20px 8px; white-space: nowrap; overflow: hidden; transition: opacity 0.2s; font-weight: 600; }
+  #sidebar.collapsed .nav-label { opacity: 0; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 20px; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap; overflow: hidden;
+    border-left: 3px solid transparent;
+    position: relative;
+  }
+  .nav-item:hover { background: #1f2937; }
+  .nav-item.active { background: #1f2937; border-left-color: var(--plaza-red); }
+  .nav-item.active .nav-icon { color: var(--plaza-red) !important; }
+  .nav-item.active .nav-label-text { color: white !important; }
+  .nav-icon { min-width: 20px; color: #6b7280; flex-shrink: 0; }
+  .nav-label-text { font-size: 14px; color: #9ca3af; font-weight: 500; transition: opacity 0.2s; }
+  #sidebar.collapsed .nav-label-text { opacity: 0; }
+  .nav-badge {
+    margin-left: auto; background: var(--plaza-red);
+    color: white; font-size: 10px; font-weight: 700;
+    border-radius: 10px; padding: 1px 7px; min-width: 20px; text-align: center;
+    transition: opacity 0.2s; flex-shrink: 0;
+  }
+  #sidebar.collapsed .nav-badge { opacity: 0; }
+  .sidebar-footer {
+    margin-top: auto; border-top: 1px solid #1f2937; padding: 16px;
+    display: flex; align-items: center; gap: 10px; overflow: hidden;
+  }
+  .user-avatar { min-width: 36px; height: 36px; border-radius: 50%; background: var(--plaza-red); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .user-info { white-space: nowrap; overflow: hidden; transition: opacity 0.2s; }
+  .user-info p { font-size: 13px; color: white; font-weight: 600; }
+  .user-info span { font-size: 11px; color: #6b7280; }
+  #sidebar.collapsed .user-info { opacity: 0; }
+
+  /* ── MAIN LAYOUT ── */
+  #main-content {
+    margin-left: var(--sidebar-w);
+    transition: margin-left 0.3s cubic-bezier(.4,0,.2,1);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  #main-content.expanded { margin-left: var(--sidebar-w-collapsed); }
+
+  /* ── HEADER ── */
+  #topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: white;
+    border-bottom: 1px solid var(--plaza-gray-mid);
+    height: 64px;
+    display: flex; align-items: center;
+    padding: 0 24px; gap: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .topbar-brand { display: flex; align-items: center; gap: 8px; }
+  .topbar-brand-badge { width: 32px; height: 32px; background: var(--plaza-red); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .topbar-brand-badge span { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 11px; color: white; letter-spacing: 0.5px; }
+  .topbar-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 18px; color: var(--plaza-text); letter-spacing: 0.5px; }
+  .topbar-subtitle { font-size: 11px; color: #9ca3af; margin-left: 4px; font-weight: 500; }
+  .btn-toggle { background: none; border: none; cursor: pointer; padding: 8px; border-radius: 8px; color: #6b7280; transition: all 0.15s; }
+  .btn-toggle:hover { background: var(--plaza-gray); color: var(--plaza-text); }
+  .notif-btn { position: relative; background: none; border: none; cursor: pointer; padding: 8px; border-radius: 8px; color: #6b7280; transition: all 0.15s; }
+  .notif-btn:hover { background: var(--plaza-gray); }
+  .notif-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: var(--plaza-red); border-radius: 50%; border: 2px solid white; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.7; } }
+  .urgent-alert { background: var(--plaza-red-light); border: 1px solid #fca5a5; border-radius: 8px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #dc2626; cursor: pointer; transition: all 0.15s; }
+  .urgent-alert:hover { background: #fee2e2; }
+  .admin-pill { display: flex; align-items: center; gap: 8px; background: var(--plaza-gray); border-radius: 20px; padding: 6px 12px 6px 6px; cursor: pointer; transition: all 0.15s; }
+  .admin-pill:hover { background: var(--plaza-gray-mid); }
+  .admin-pill-avatar { width: 28px; height: 28px; background: var(--plaza-red); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: white; }
+  .admin-pill span { font-size: 13px; font-weight: 600; color: var(--plaza-text); }
+
+  /* ── PAGE CONTENT ── */
+  .page { display: none; padding: 28px 24px; }
+  .page.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .page-header { margin-bottom: 24px; }
+  .page-header h2 { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 800; color: var(--plaza-text); letter-spacing: 0.5px; }
+  .page-header p { font-size: 14px; color: var(--plaza-gray-dark); margin-top: 2px; }
+
+  /* ── METRIC CARDS ── */
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .metric-card {
+    background: white; border-radius: 12px; padding: 20px;
+    border: 1px solid var(--plaza-gray-mid);
+    display: flex; flex-direction: column; gap: 12px;
+    transition: box-shadow 0.2s, transform 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .metric-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,.08); transform: translateY(-1px); }
+  .metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 12px 12px 0 0; }
+  .mc-red::before { background: var(--plaza-red); }
+  .mc-blue::before { background: #3b82f6; }
+  .mc-green::before { background: #10b981; }
+  .mc-amber::before { background: #f59e0b; }
+  .metric-top { display: flex; align-items: flex-start; justify-content: space-between; }
+  .metric-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .mi-red { background: var(--plaza-red-light); color: var(--plaza-red); }
+  .mi-blue { background: #eff6ff; color: #3b82f6; }
+  .mi-green { background: #ecfdf5; color: #10b981; }
+  .mi-amber { background: #fffbeb; color: #f59e0b; }
+  .metric-trend { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .trend-up { background: #dcfce7; color: #16a34a; }
+  .trend-down { background: #fee2e2; color: #dc2626; }
+  .metric-value { font-family: 'Barlow Condensed', sans-serif; font-size: 32px; font-weight: 800; color: var(--plaza-text); line-height: 1; }
+  .metric-label { font-size: 13px; color: var(--plaza-gray-dark); font-weight: 500; }
+  .metric-sub { font-size: 11px; color: #9ca3af; }
+
+  /* ── CHARTS GRID ── */
+  .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .chart-card { background: white; border-radius: 12px; padding: 20px; border: 1px solid var(--plaza-gray-mid); }
+  .chart-title { font-weight: 700; font-size: 15px; color: var(--plaza-text); margin-bottom: 4px; }
+  .chart-sub { font-size: 12px; color: #9ca3af; margin-bottom: 16px; }
+  .chart-canvas-wrap { position: relative; height: 240px; }
+
+  /* ── QUICK STATS ── */
+  .quick-stats { display: flex; flex-direction: column; gap: 12px; }
+  .qs-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--plaza-gray); border-radius: 10px; }
+  .qs-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .qs-info { flex: 1; }
+  .qs-label { font-size: 12px; color: var(--plaza-gray-dark); font-weight: 500; }
+  .qs-val { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--plaza-text); line-height: 1.2; }
+  .qs-bar-wrap { width: 100%; height: 4px; background: var(--plaza-gray-mid); border-radius: 2px; margin-top: 4px; }
+  .qs-bar { height: 4px; border-radius: 2px; }
+
+  /* ── TABLES ── */
+  .table-card { background: white; border-radius: 12px; border: 1px solid var(--plaza-gray-mid); overflow: hidden; }
+  .table-toolbar { padding: 16px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--plaza-gray-mid); flex-wrap: wrap; }
+  .table-title-block h3 { font-weight: 700; font-size: 15px; }
+  .table-title-block p { font-size: 12px; color: #9ca3af; }
+  .search-input { border: 1px solid var(--plaza-gray-mid); border-radius: 8px; padding: 8px 12px 8px 36px; font-size: 13px; font-family: 'Barlow', sans-serif; outline: none; width: 220px; transition: border-color 0.15s; }
+  .search-input:focus { border-color: var(--plaza-red); }
+  .search-wrap { position: relative; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #9ca3af; pointer-events: none; }
+  .filter-select { border: 1px solid var(--plaza-gray-mid); border-radius: 8px; padding: 8px 12px; font-size: 13px; font-family: 'Barlow', sans-serif; outline: none; color: var(--plaza-text); cursor: pointer; transition: border-color 0.15s; }
+  .filter-select:focus { border-color: var(--plaza-red); }
+  .btn { border: none; cursor: pointer; border-radius: 8px; font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 13px; padding: 8px 16px; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s; }
+  .btn-red { background: var(--plaza-red); color: white; }
+  .btn-red:hover { background: var(--plaza-red-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(238,18,31,.3); }
+  .btn-outline { background: white; color: var(--plaza-text); border: 1px solid var(--plaza-gray-mid); }
+  .btn-outline:hover { background: var(--plaza-gray); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-ghost { background: none; color: var(--plaza-gray-dark); }
+  .btn-ghost:hover { background: var(--plaza-gray); }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: var(--plaza-gray); padding: 11px 16px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #6b7280; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--plaza-gray-mid); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #fafafa; }
+  tbody td { padding: 13px 16px; font-size: 13px; color: var(--plaza-text); vertical-align: middle; }
+  .table-empty { padding: 48px 20px; text-align: center; color: #9ca3af; font-size: 14px; }
+
+  /* ── BADGES ── */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; }
+  .badge-red { background: #fee2e2; color: #dc2626; }
+  .badge-orange { background: #fff7ed; color: #ea580c; }
+  .badge-yellow { background: #fefce8; color: #ca8a04; }
+  .badge-blue { background: #eff6ff; color: #2563eb; }
+  .badge-green { background: #f0fdf4; color: #16a34a; }
+  .badge-gray { background: #f3f4f6; color: #6b7280; }
+  .badge-purple { background: #f5f3ff; color: #7c3aed; }
+
+  /* ── PRIORITY DOT ── */
+  .prio-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+  .prio-critica { background: #dc2626; }
+  .prio-alta { background: #ea580c; }
+  .prio-media { background: #ca8a04; }
+  .prio-baja { background: #16a34a; }
+
+  /* ── INVENTORY ── */
+  .stock-bar { width: 80px; height: 6px; background: var(--plaza-gray-mid); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
+  .stock-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+
+  /* ── QUATTRIPUNTOS ── */
+  .quattri-hero { background: linear-gradient(135deg, #111827 0%, #1f2937 50%, #111827 100%); border-radius: 16px; padding: 28px; margin-bottom: 20px; position: relative; overflow: hidden; }
+  .quattri-hero::before { content: ''; position: absolute; top: -40px; right: -40px; width: 200px; height: 200px; background: var(--plaza-red); opacity: 0.08; border-radius: 50%; }
+  .quattri-hero::after { content: ''; position: absolute; bottom: -60px; left: -20px; width: 150px; height: 150px; background: var(--plaza-red); opacity: 0.05; border-radius: 50%; }
+  .qh-title { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: white; letter-spacing: 1px; }
+  .qh-sub { font-size: 13px; color: #6b7280; margin-top: 4px; }
+  .qh-rate { background: var(--plaza-red); color: white; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 14px; margin-top: 16px; }
+  .quattri-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+  .quattri-stat { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 14px; }
+  .qs-num { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 800; color: white; }
+  .qs-lbl { font-size: 11px; color: #6b7280; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.8px; }
+
+  /* ── TOP CLIENTS TABLE ── */
+  .rank-badge { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
+  .rank-1 { background: #fef08a; color: #854d0e; }
+  .rank-2 { background: #e5e7eb; color: #374151; }
+  .rank-3 { background: #fed7aa; color: #9a3412; }
+  .rank-n { background: var(--plaza-gray); color: #6b7280; }
+  .points-bar-wrap { width: 120px; height: 6px; background: var(--plaza-gray-mid); border-radius: 3px; display: inline-block; }
+  .points-bar { height: 6px; background: var(--plaza-red); border-radius: 3px; }
+
+  /* ── MODAL ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+  .modal-overlay.open { display: flex; animation: fadeIn 0.15s ease; }
+  .modal-box { background: white; border-radius: 16px; padding: 28px; width: 480px; max-width: 95vw; box-shadow: 0 24px 60px rgba(0,0,0,.15); }
+  .modal-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+  .modal-title { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; }
+  .modal-close { background: none; border: none; cursor: pointer; color: #9ca3af; padding: 4px; border-radius: 6px; }
+  .modal-close:hover { color: var(--plaza-text); background: var(--plaza-gray); }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+  .form-control { width: 100%; border: 1px solid var(--plaza-gray-mid); border-radius: 8px; padding: 10px 12px; font-size: 14px; font-family: 'Barlow', sans-serif; outline: none; transition: border-color 0.15s; color: var(--plaza-text); }
+  .form-control:focus { border-color: var(--plaza-red); box-shadow: 0 0 0 3px rgba(238,18,31,.1); }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+
+  /* ── TOAST ── */
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: #111827; color: white; padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.2); animation: slideIn 0.3s ease; min-width: 240px; }
+  .toast-success { border-left: 4px solid #10b981; }
+  .toast-error { border-left: 4px solid var(--plaza-red); }
+  .toast-info { border-left: 4px solid #3b82f6; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes slideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1200px) {
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 900px) {
+    :root { --sidebar-w: 72px; }
+    .logo-text, .nav-label-text, .nav-badge, .user-info { opacity: 0; pointer-events: none; }
+    #main-content { margin-left: 72px !important; }
+    .quattri-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .metrics-grid { grid-template-columns: 1fr; }
+    .page { padding: 16px; }
+    .topbar-subtitle { display: none; }
+    .urgent-alert { display: none; }
+    .quattri-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+  #sidebar::-webkit-scrollbar { display: none; }
+  
+  /* ── MISC ── */
+  .divider { height: 1px; background: var(--plaza-gray-mid); margin: 8px 0; }
+  .tag { display: inline-block; background: var(--plaza-gray); border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 600; color: #374151; }
+  .text-red { color: var(--plaza-red); }
+  .upload-zone { border: 2px dashed var(--plaza-gray-mid); border-radius: 12px; padding: 32px; text-align: center; cursor: pointer; transition: all 0.2s; }
+  .upload-zone:hover { border-color: var(--plaza-red); background: var(--plaza-red-light); }
+  .upload-zone.drag { border-color: var(--plaza-red); background: var(--plaza-red-light); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════════════ -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-badge">P4</div>
+    <div class="logo-text">
+      <h1>PLAZA 4</h1>
+      <p>Back-Office Admin</p>
+    </div>
+  </div>
+
+  <div class="nav-section" style="flex:1;overflow-y:auto;">
+    <div class="nav-label">Principal</div>
+    <div class="nav-item active" data-page="dashboard">
+      <i data-lucide="layout-dashboard" class="nav-icon" style="width:18px;height:18px;"></i>
+      <span class="nav-label-text">Dashboard SVS</span>
+    </div>
+
+    <div class="nav-label" style="margin-top:8px;">Gestión</div>
+    <div class="nav-item" data-page="csd">
+      <i data-lucide="headphones" class="nav-icon" style="width:18px;height:18px;"></i>
+      <span class="nav-label-text">CSD · Incidentes</span>
+      <span class="nav-badge" id="badge-csd">5</span>
+    </div>
+    <div class="nav-item" data-page="inventario">
+      <i data-lucide="package" class="nav-icon" style="width:18px;height:18px;"></i>
+      <span class="nav-label-text">Inventario</span>
+    </div>
+    <div class="nav-item" data-page="quattripuntos">
+      <i data-lucide="star" class="nav-icon" style="width:18px;height:18px;"></i>
+      <span class="nav-label-text">Quattripuntos</span>
+    </div>
+
+    <div class="nav-label" style="margin-top:8px;">Sistema</div>
+    <div class="nav-item" data-page="usuarios">
+      <i data-lucide="users" class="nav-icon" style="width:18px;height:18px;"></i>
+      <span class="nav-label-text">Usuarios</span>
+    </div>
+    <div class="nav-item" data-page="configuracion">
+      <i data-lucide="settings" class="nav-icon" style="width:18px;height:18px;"></i>
+      <span class="nav-label-text">Configuración</span>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-avatar">JA</div>
+    <div class="user-info">
+      <p>Javier Alfaro</p>
+      <span>Super Admin</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════
+     MAIN CONTENT
+══════════════════════════════════════════════════════ -->
+<div id="main-content">
+
+  <!-- TOPBAR -->
+  <header id="topbar">
+    <button class="btn-toggle" id="toggle-sidebar" title="Colapsar menú">
+      <i data-lucide="menu" style="width:20px;height:20px;"></i>
+    </button>
+    <div class="topbar-brand">
+      <div class="topbar-brand-badge"><span>P4</span></div>
+      <span class="topbar-title">PLAZA 4</span>
+      <span class="topbar-subtitle">Panel Administrativo · Ayacucho</span>
+    </div>
+    <div style="flex:1;"></div>
+
+    <!-- Alerta urgente -->
+    <div class="urgent-alert" onclick="navigate('csd')">
+      <i data-lucide="alert-triangle" style="width:14px;height:14px;"></i>
+      <span>2 incidentes críticos activos</span>
+    </div>
+
+    <!-- Notificaciones -->
+    <button class="notif-btn" title="Notificaciones">
+      <i data-lucide="bell" style="width:20px;height:20px;"></i>
+      <div class="notif-dot"></div>
+    </button>
+
+    <!-- Perfil admin -->
+    <div class="admin-pill">
+      <div class="admin-pill-avatar">JA</div>
+      <span>Javier Alfaro</span>
+      <i data-lucide="chevron-down" style="width:14px;height:14px;color:#9ca3af;"></i>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════
+       PAGE: DASHBOARD
+  ══════════════════════════════════════════════════ -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h2>Dashboard de Control · SVS</h2>
+      <p>Sistema de Valor del Servicio — Métricas en tiempo real | Actualizado: <span id="last-update"></span></p>
+    </div>
+
+    <!-- METRIC CARDS -->
+    <div class="metrics-grid">
+      <div class="metric-card mc-red">
+        <div class="metric-top">
+          <div class="metric-icon mi-red">
+            <i data-lucide="shopping-cart" style="width:20px;height:20px;"></i>
+          </div>
+          <span class="metric-trend trend-up">↑ 12.4%</span>
+        </div>
+        <div>
+          <div class="metric-value" id="m-ventas">S/ 0</div>
+          <div class="metric-label">Total de Ventas del Día</div>
+          <div class="metric-sub">847 transacciones hoy</div>
+        </div>
+      </div>
+      <div class="metric-card mc-blue">
+        <div class="metric-top">
+          <div class="metric-icon mi-blue">
+            <i data-lucide="headphones" style="width:20px;height:20px;"></i>
+          </div>
+          <span class="metric-trend trend-down">↑ 3 nuevos</span>
+        </div>
+        <div>
+          <div class="metric-value" id="m-incidentes">0</div>
+          <div class="metric-label">Incidentes CSD Activos</div>
+          <div class="metric-sub">2 críticos · 3 en proceso</div>
+        </div>
+      </div>
+      <div class="metric-card mc-green">
+        <div class="metric-top">
+          <div class="metric-icon mi-green">
+            <i data-lucide="star" style="width:20px;height:20px;"></i>
+          </div>
+          <span class="metric-trend trend-up">↑ 8.1%</span>
+        </div>
+        <div>
+          <div class="metric-value" id="m-puntos">0</div>
+          <div class="metric-label">Puntos Quattripuntos</div>
+          <div class="metric-sub">Generados esta semana</div>
+        </div>
+      </div>
+      <div class="metric-card mc-amber">
+        <div class="metric-top">
+          <div class="metric-icon mi-amber">
+            <i data-lucide="shield-check" style="width:20px;height:20px;"></i>
+          </div>
+          <span class="metric-trend trend-up">↑ 2.3%</span>
+        </div>
+        <div>
+          <div class="metric-value" id="m-sla">0%</div>
+          <div class="metric-label">Cumplimiento de SLA</div>
+          <div class="metric-sub">Meta: 95% | Período actual</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Flujo de Pedidos por Categoría</div>
+        <div class="chart-sub">Últimas 6 horas — Volumen de transacciones por sección de tienda</div>
+        <div class="chart-canvas-wrap">
+          <canvas id="chartPedidos"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Estado del SLA por Categoría</div>
+        <div class="chart-sub">Cumplimiento de niveles de servicio</div>
+        <div class="quick-stats" style="margin-top:4px;">
+          <div class="qs-item">
+            <div class="qs-dot" style="background:#22c55e;"></div>
+            <div class="qs-info">
+              <div class="qs-label">Frutas & Verduras</div>
+              <div class="qs-bar-wrap"><div class="qs-bar" style="width:96%;background:#22c55e;"></div></div>
+            </div>
+            <div class="qs-val">96%</div>
+          </div>
+          <div class="qs-item">
+            <div class="qs-dot" style="background:#3b82f6;"></div>
+            <div class="qs-info">
+              <div class="qs-label">Abarrotes</div>
+              <div class="qs-bar-wrap"><div class="qs-bar" style="width:91%;background:#3b82f6;"></div></div>
+            </div>
+            <div class="qs-val">91%</div>
+          </div>
+          <div class="qs-item">
+            <div class="qs-dot" style="background:#f59e0b;"></div>
+            <div class="qs-info">
+              <div class="qs-label">Limpieza</div>
+              <div class="qs-bar-wrap"><div class="qs-bar" style="width:88%;background:#f59e0b;"></div></div>
+            </div>
+            <div class="qs-val">88%</div>
+          </div>
+          <div class="qs-item">
+            <div class="qs-dot" style="background:#a855f7;"></div>
+            <div class="qs-info">
+              <div class="qs-label">Golosinas</div>
+              <div class="qs-bar-wrap"><div class="qs-bar" style="width:97%;background:#a855f7;"></div></div>
+            </div>
+            <div class="qs-val">97%</div>
+          </div>
+          <div class="qs-item">
+            <div class="qs-dot" style="background:#ec4899;"></div>
+            <div class="qs-info">
+              <div class="qs-label">Galletas & Pan</div>
+              <div class="qs-bar-wrap"><div class="qs-bar" style="width:93%;background:#ec4899;"></div></div>
+            </div>
+            <div class="qs-val">93%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECENT TICKETS MINI -->
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-title-block">
+          <h3>Incidentes CSD Recientes</h3>
+          <p>Últimos tickets del Customer Service Desk</p>
+        </div>
+        <div style="flex:1;"></div>
+        <button class="btn btn-outline btn-sm" onclick="navigate('csd')">
+          <i data-lucide="arrow-right" style="width:13px;height:13px;"></i> Ver todos
+        </button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket</th><th>Usuario</th><th>Tipo</th><th>Prioridad</th><th>Estado</th><th>Hora</th>
+            </tr>
+          </thead>
+          <tbody id="mini-ticket-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       PAGE: CSD - INCIDENTES
+  ══════════════════════════════════════════════════ -->
+  <div class="page" id="page-csd">
+    <div class="page-header">
+      <h2>Customer Service Desk (CSD)</h2>
+      <p>Gestión de incidentes bajo el marco ITIL 4 — Clasificación, priorización y resolución</p>
+    </div>
+
+    <!-- Resumen -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;" id="csd-summary-cards"></div>
+
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-title-block">
+          <h3>Registro de Incidentes</h3>
+          <p id="csd-count-label">Cargando...</p>
+        </div>
+        <div class="search-wrap">
+          <i data-lucide="search" class="search-icon" style="width:14px;height:14px;"></i>
+          <input class="search-input" id="csd-search" placeholder="Buscar ticket, usuario..." oninput="renderCSD()"/>
+        </div>
+        <select class="filter-select" id="csd-filter-tipo" onchange="renderCSD()">
+          <option value="">Todos los tipos</option>
+          <option value="Precio incorrecto">Precio incorrecto</option>
+          <option value="Producto dañado">Producto dañado</option>
+          <option value="Problema delivery">Problema delivery</option>
+          <option value="Stock agotado">Stock agotado</option>
+          <option value="Error en cobro">Error en cobro</option>
+        </select>
+        <select class="filter-select" id="csd-filter-prio" onchange="renderCSD()">
+          <option value="">Todas las prioridades</option>
+          <option value="Crítica">Crítica</option>
+          <option value="Alta">Alta</option>
+          <option value="Media">Media</option>
+          <option value="Baja">Baja</option>
+        </select>
+        <select class="filter-select" id="csd-filter-estado" onchange="renderCSD()">
+          <option value="">Todos los estados</option>
+          <option value="Abierto">Abierto</option>
+          <option value="En Proceso">En Proceso</option>
+          <option value="Resuelto">Resuelto</option>
+          <option value="Cerrado">Cerrado</option>
+        </select>
+        <button class="btn btn-red" onclick="openModal('modal-nuevo-ticket')">
+          <i data-lucide="plus" style="width:14px;height:14px;"></i> Nuevo Ticket
+        </button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Ticket</th>
+              <th>Usuario</th>
+              <th>Tipo de Incidente</th>
+              <th>Prioridad</th>
+              <th>Estado</th>
+              <th>Responsable</th>
+              <th>Creado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="csd-table-body"></tbody>
+        </table>
+        <div id="csd-empty" class="table-empty" style="display:none;">
+          <i data-lucide="inbox" style="width:40px;height:40px;margin:0 auto 8px;display:block;color:#d1d5db;"></i>
+          No se encontraron incidentes con esos filtros.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       PAGE: INVENTARIO
+  ══════════════════════════════════════════════════ -->
+  <div class="page" id="page-inventario">
+    <div class="page-header">
+      <h2>Gestión de Inventario</h2>
+      <p>Control de stock en tiempo real por categoría de supermercado</p>
+    </div>
+
+    <!-- Upload zone -->
+    <div class="upload-zone" id="upload-zone" onclick="simularCargaCSV()" style="margin-bottom:20px;">
+      <i data-lucide="upload-cloud" style="width:36px;height:36px;color:#9ca3af;margin:0 auto 10px;display:block;"></i>
+      <p style="font-weight:700;color:#374151;">Carga Masiva de Stock</p>
+      <p style="font-size:12px;color:#9ca3af;margin-top:4px;">Arrastra un archivo CSV o haz clic para seleccionar · formato: nombre,stock,precio_regular,precio_oferta</p>
+      <div style="margin-top:12px;">
+        <button class="btn btn-red btn-sm" onclick="simularCargaCSV();event.stopPropagation();">
+          <i data-lucide="file-spreadsheet" style="width:13px;height:13px;"></i> Simular carga CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Category tabs -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" id="cat-tabs"></div>
+
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-title-block">
+          <h3 id="inv-cat-title">Todos los Productos</h3>
+          <p id="inv-count-label">Cargando...</p>
+        </div>
+        <div class="search-wrap">
+          <i data-lucide="search" class="search-icon" style="width:14px;height:14px;"></i>
+          <input class="search-input" id="inv-search" placeholder="Buscar producto..." oninput="renderInventario()"/>
+        </div>
+        <select class="filter-select" id="inv-filter-stock" onchange="renderInventario()">
+          <option value="">Todo el stock</option>
+          <option value="critico">Stock crítico (&lt;10)</option>
+          <option value="bajo">Stock bajo (&lt;30)</option>
+          <option value="normal">Stock normal</option>
+        </select>
+        <button class="btn btn-red" onclick="openModal('modal-nuevo-producto')">
+          <i data-lucide="plus" style="width:14px;height:14px;"></i> Nuevo Producto
+        </button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th>Stock</th>
+              <th>Nivel</th>
+              <th>Precio Regular</th>
+              <th>Precio Oferta</th>
+              <th>Descuento</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="inv-table-body"></tbody>
+        </table>
+        <div id="inv-empty" class="table-empty" style="display:none;">
+          <i data-lucide="package-x" style="width:40px;height:40px;margin:0 auto 8px;display:block;color:#d1d5db;"></i>
+          No se encontraron productos con esos filtros.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       PAGE: QUATTRIPUNTOS
+  ══════════════════════════════════════════════════ -->
+  <div class="page" id="page-quattripuntos">
+    <div class="page-header">
+      <h2>Programa Quattripuntos</h2>
+      <p>Gestión del programa de fidelización de clientes · S/50.00 = 1 punto</p>
+    </div>
+
+    <!-- Hero banner -->
+    <div class="quattri-hero">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <div>
+          <div class="qh-title">⭐ QUATTRIPUNTOS PLAZA 4</div>
+          <div class="qh-sub">Programa de lealtad exclusivo para clientes frecuentes de Ayacucho</div>
+          <div class="qh-rate">
+            <i data-lucide="zap" style="width:14px;height:14px;"></i>
+            S/ 50.00 compra = 1 punto acumulado
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:1px;">Tasa de canje</div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;color:white;">100 pts = S/ 10.00</div>
+        </div>
+      </div>
+      <div class="quattri-grid">
+        <div class="quattri-stat">
+          <div class="qs-num" id="q-total-clientes">0</div>
+          <div class="qs-lbl">Clientes activos</div>
+        </div>
+        <div class="quattri-stat">
+          <div class="qs-num" id="q-total-puntos">0</div>
+          <div class="qs-lbl">Puntos en circulación</div>
+        </div>
+        <div class="quattri-stat">
+          <div class="qs-num" id="q-canjeados">0</div>
+          <div class="qs-lbl">Puntos canjeados mes</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buscar cliente + tabla -->
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-title-block">
+          <h3>Top Clientes por Puntos</h3>
+          <p>Ranking de clientes con mayor acumulación de Quattripuntos</p>
+        </div>
+        <div class="search-wrap">
+          <i data-lucide="search" class="search-icon" style="width:14px;height:14px;"></i>
+          <input class="search-input" id="q-search" placeholder="Buscar cliente..." oninput="renderQuattri()"/>
+        </div>
+        <button class="btn btn-red" onclick="openModal('modal-ajuste-puntos')">
+          <i data-lucide="plus-circle" style="width:14px;height:14px;"></i> Ajustar Puntos
+        </button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Cliente</th>
+              <th>DNI</th>
+              <th>Puntos Actuales</th>
+              <th>Progreso</th>
+              <th>Compras (S/)</th>
+              <th>Último movimiento</th>
+              <th>Nivel</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="quattri-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       PAGE: USUARIOS
+  ══════════════════════════════════════════════════ -->
+  <div class="page" id="page-usuarios">
+    <div class="page-header">
+      <h2>Gestión de Usuarios</h2>
+      <p>Administración de cuentas de staff y roles del sistema</p>
+    </div>
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-title-block">
+          <h3>Equipo Plaza 4</h3>
+          <p>8 usuarios registrados</p>
+        </div>
+        <button class="btn btn-red">
+          <i data-lucide="user-plus" style="width:14px;height:14px;"></i> Nuevo Usuario
+        </button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead>
+          <tbody id="users-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       PAGE: CONFIGURACIÓN
+  ══════════════════════════════════════════════════ -->
+  <div class="page" id="page-configuracion">
+    <div class="page-header">
+      <h2>Configuración del Sistema</h2>
+      <p>Parámetros globales de Plaza 4 Back-Office</p>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:800px;">
+      <div class="chart-card">
+        <div class="chart-title">Parámetros SLA</div>
+        <div class="divider"></div>
+        <div class="form-group" style="margin-top:12px;">
+          <label class="form-label">Meta SLA (%)</label>
+          <input class="form-control" value="95" type="number"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tiempo máx. resolución (horas)</label>
+          <input class="form-control" value="24" type="number"/>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="toast('Configuración guardada','success')">Guardar cambios</button>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Quattripuntos</div>
+        <div class="divider"></div>
+        <div class="form-group" style="margin-top:12px;">
+          <label class="form-label">Monto por punto (S/)</label>
+          <input class="form-control" value="50" type="number"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Puntos por canje = S/</label>
+          <input class="form-control" value="10" type="number"/>
+        </div>
+        <button class="btn btn-red btn-sm" onclick="toast('Parámetros actualizados','success')">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /#main-content -->
+
+<!-- ══════════════════════════════════════════════════
+     MODALES
+══════════════════════════════════════════════════ -->
+
+<!-- Modal: Cambiar Estado Ticket -->
+<div class="modal-overlay" id="modal-estado-ticket">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Gestionar Ticket</div>
+        <div id="modal-ticket-id" style="font-size:13px;color:#9ca3af;margin-top:2px;"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-estado-ticket')">
+        <i data-lucide="x" style="width:18px;height:18px;"></i>
+      </button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Cambiar Estado</label>
+      <select class="form-control" id="modal-nuevo-estado">
+        <option value="Abierto">Abierto</option>
+        <option value="En Proceso">En Proceso</option>
+        <option value="Resuelto">Resuelto</option>
+        <option value="Cerrado">Cerrado</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Asignar Responsable</label>
+      <select class="form-control" id="modal-responsable">
+        <option value="">Sin asignar</option>
+        <option>Ana Torres — CSD</option>
+        <option>Luis Quispe — Supervisor</option>
+        <option>María Condori — Inventario</option>
+        <option>Pedro Ccoa — Delivery</option>
+        <option>Javier Alfaro — Admin</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nota de seguimiento</label>
+      <textarea class="form-control" rows="3" placeholder="Agrega una nota sobre la acción tomada..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-estado-ticket')">Cancelar</button>
+      <button class="btn btn-red" onclick="guardarEstadoTicket()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Nuevo Ticket -->
+<div class="modal-overlay" id="modal-nuevo-ticket">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">Nuevo Ticket CSD</div>
+      <button class="modal-close" onclick="closeModal('modal-nuevo-ticket')">
+        <i data-lucide="x" style="width:18px;height:18px;"></i>
+      </button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Usuario / Cliente</label>
+      <input class="form-control" id="nt-usuario" placeholder="Nombre completo del cliente"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tipo de Incidente</label>
+      <select class="form-control" id="nt-tipo">
+        <option>Precio incorrecto</option>
+        <option>Producto dañado</option>
+        <option>Problema delivery</option>
+        <option>Stock agotado</option>
+        <option>Error en cobro</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Prioridad</label>
+      <select class="form-control" id="nt-prioridad">
+        <option>Baja</option>
+        <option>Media</option>
+        <option>Alta</option>
+        <option>Crítica</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descripción</label>
+      <textarea class="form-control" id="nt-descripcion" rows="3" placeholder="Describe el incidente en detalle..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-nuevo-ticket')">Cancelar</button>
+      <button class="btn btn-red" onclick="crearTicket()">Crear Ticket</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Nuevo Producto -->
+<div class="modal-overlay" id="modal-nuevo-producto">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">Nuevo Producto</div>
+      <button class="modal-close" onclick="closeModal('modal-nuevo-producto')">
+        <i data-lucide="x" style="width:18px;height:18px;"></i>
+      </button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nombre del Producto</label>
+      <input class="form-control" id="np-nombre" placeholder="Ej: Manzana Red Delicious"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Categoría</label>
+      <select class="form-control" id="np-categoria">
+        <option>Frutas</option>
+        <option>Abarrotes</option>
+        <option>Limpieza</option>
+        <option>Golosinas</option>
+        <option>Galletas</option>
+        <option>Pan</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Stock</label>
+        <input class="form-control" id="np-stock" type="number" placeholder="0"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Precio Regular</label>
+        <input class="form-control" id="np-precio" type="number" step="0.1" placeholder="0.00"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Precio Oferta</label>
+        <input class="form-control" id="np-oferta" type="number" step="0.1" placeholder="0.00"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-nuevo-producto')">Cancelar</button>
+      <button class="btn btn-red" onclick="crearProducto()">Agregar Producto</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Ajuste de Puntos -->
+<div class="modal-overlay" id="modal-ajuste-puntos">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">Ajuste de Quattripuntos</div>
+      <button class="modal-close" onclick="closeModal('modal-ajuste-puntos')">
+        <i data-lucide="x" style="width:18px;height:18px;"></i>
+      </button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Cliente</label>
+      <input class="form-control" id="ap-cliente" placeholder="Nombre o DNI del cliente"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Operación</label>
+      <select class="form-control" id="ap-operacion">
+        <option value="sumar">+ Sumar puntos</option>
+        <option value="restar">- Restar puntos (canje)</option>
+        <option value="ajuste">↔ Ajuste manual</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Cantidad de puntos</label>
+      <input class="form-control" id="ap-cantidad" type="number" placeholder="0"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Motivo</label>
+      <input class="form-control" id="ap-motivo" placeholder="Ej: Compra #8847 · canje especial"/>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-ajuste-puntos')">Cancelar</button>
+      <button class="btn btn-red" onclick="aplicarAjuste()">Aplicar Ajuste</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- ══════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ─── CONSTANTS & DATA ─── */
+const CATEGORIAS = ['Frutas','Abarrotes','Limpieza','Golosinas','Galletas','Pan'];
+
+const CAT_COLORS = {
+  Frutas:    { bg:'#fef9c3', text:'#854d0e', dot:'#eab308' },
+  Abarrotes: { bg:'#dbeafe', text:'#1e40af', dot:'#3b82f6' },
+  Limpieza:  { bg:'#dcfce7', text:'#166534', dot:'#22c55e' },
+  Golosinas: { bg:'#fae8ff', text:'#701a75', dot:'#a855f7' },
+  Galletas:  { bg:'#fee2e2', text:'#991b1b', dot:'#ef4444' },
+  Pan:       { bg:'#ffedd5', text:'#9a3412', dot:'#f97316' },
+};
+
+/* Estado de la aplicación */
+let state = {
+  activePage: 'dashboard',
+  sidebarCollapsed: false,
+  csdTickets: [],
+  inventario: [],
+  clientes: [],
+  selectedTicketId: null,
+  invCatFilter: 'all',
+};
+
+/* ─── DATOS INICIALES ─── */
+function initData() {
+  // TICKETS CSD
+  state.csdTickets = [
+    { id:'TK-0841', usuario:'Rosa Huamaní', tipo:'Precio incorrecto', prioridad:'Crítica', estado:'Abierto', responsable:'Ana Torres — CSD', creado:'10:23 AM', desc:'El precio del arroz mostrado en góndola no coincide con lo cobrado en caja.' },
+    { id:'TK-0840', usuario:'Carlos Pacotaype', tipo:'Producto dañado', prioridad:'Alta', estado:'En Proceso', responsable:'Luis Quispe — Supervisor', creado:'09:47 AM', desc:'Caja de leche con fecha vencida vendida.' },
+    { id:'TK-0839', usuario:'Lucía Bendezú', tipo:'Problema delivery', prioridad:'Crítica', estado:'Abierto', responsable:'Pedro Ccoa — Delivery', creado:'09:15 AM', desc:'Pedido delivery no llegó dentro del horario pactado.' },
+    { id:'TK-0838', usuario:'Jorge Quispe', tipo:'Error en cobro', prioridad:'Media', estado:'En Proceso', responsable:'Ana Torres — CSD', creado:'08:52 AM', desc:'Se cobró doble el pago con tarjeta.' },
+    { id:'TK-0837', usuario:'Sandra Ccorahua', tipo:'Stock agotado', prioridad:'Baja', estado:'Resuelto', responsable:'María Condori — Inventario', creado:'08:10 AM', desc:'Reporta que no había pan de molde disponible.' },
+    { id:'TK-0836', usuario:'Pedro Flores', tipo:'Precio incorrecto', prioridad:'Alta', estado:'Resuelto', responsable:'Ana Torres — CSD', creado:'Ayer 17:30', desc:'Descuento de oferta no fue aplicado en caja.' },
+    { id:'TK-0835', usuario:'Martha Mendoza', tipo:'Producto dañado', prioridad:'Media', estado:'Cerrado', responsable:'Luis Quispe — Supervisor', creado:'Ayer 15:00', desc:'Galletas aplastadas dentro del empaque.' },
+    { id:'TK-0834', usuario:'Iván Ccori', tipo:'Problema delivery', prioridad:'Alta', estado:'Cerrado', responsable:'Pedro Ccoa — Delivery', creado:'Ayer 12:45', desc:'Productos recibidos incompletos en el delivery.' },
+    { id:'TK-0833', usuario:'Elena Quispe', tipo:'Error en cobro', prioridad:'Baja', estado:'Cerrado', responsable:'Javier Alfaro — Admin', creado:'Ayer 10:00', desc:'Pregunta sobre descuento de membresía.' },
+  ];
+
+  // INVENTARIO
+  state.inventario = [
+    // Frutas
+    { id:'P001', nombre:'Manzana Red Delicious', cat:'Frutas', stock:142, precioR:3.90, precioO:2.99 },
+    { id:'P002', nombre:'Plátano Bellaco (kg)', cat:'Frutas', stock:87, precioR:1.80, precioO:1.50 },
+    { id:'P003', nombre:'Uva Red Globe (kg)', cat:'Frutas', stock:45, precioR:8.50, precioO:6.90 },
+    { id:'P004', nombre:'Naranja de mesa (kg)', cat:'Frutas', stock:7, precioR:2.50, precioO:1.90 },
+    { id:'P005', nombre:'Pera Packhams (kg)', cat:'Frutas', stock:32, precioR:4.20, precioO:3.50 },
+    // Abarrotes
+    { id:'P006', nombre:'Arroz Costeño 5kg', cat:'Abarrotes', stock:230, precioR:22.90, precioO:19.90 },
+    { id:'P007', nombre:'Aceite Primor 1L', cat:'Abarrotes', stock:154, precioR:9.90, precioO:8.50 },
+    { id:'P008', nombre:'Azúcar Rubia Cartavio 1kg', cat:'Abarrotes', stock:8, precioR:3.50, precioO:3.10 },
+    { id:'P009', nombre:'Leche Gloria Entera 1L', cat:'Abarrotes', stock:312, precioR:5.20, precioO:4.70 },
+    { id:'P010', nombre:'Fideos Don Vittorio 500g', cat:'Abarrotes', stock:189, precioR:3.20, precioO:2.80 },
+    // Limpieza
+    { id:'P011', nombre:'Detergente Ace 1kg', cat:'Limpieza', stock:76, precioR:12.90, precioO:10.90 },
+    { id:'P012', nombre:'Lejía Clorox 1L', cat:'Limpieza', stock:54, precioR:5.50, precioO:4.90 },
+    { id:'P013', nombre:'Suavitel 850ml', cat:'Limpieza', stock:4, precioR:8.90, precioO:7.50 },
+    { id:'P014', nombre:'Jabón Camay x3', cat:'Limpieza', stock:120, precioR:6.90, precioO:5.90 },
+    // Golosinas
+    { id:'P015', nombre:'Choclo Chips 150g', cat:'Golosinas', stock:98, precioR:3.90, precioO:3.50 },
+    { id:'P016', nombre:'Sublime x8 unid', cat:'Golosinas', stock:67, precioR:6.90, precioO:5.90 },
+    { id:'P017', nombre:'Chupetines Globo x50', cat:'Golosinas', stock:200, precioR:12.00, precioO:10.00 },
+    { id:'P018', nombre:'Halls x12 unid', cat:'Golosinas', stock:15, precioR:4.50, precioO:3.90 },
+    // Galletas
+    { id:'P019', nombre:'Oreo Original 117g', cat:'Galletas', stock:143, precioR:4.90, precioO:3.90 },
+    { id:'P020', nombre:'Ritz 200g', cat:'Galletas', stock:88, precioR:5.90, precioO:4.90 },
+    { id:'P021', nombre:'Field Mantequilla x6', cat:'Galletas', stock:12, precioR:3.50, precioO:2.90 },
+    { id:'P022', nombre:'Soda Vv 360g', cat:'Galletas', stock:76, precioR:4.20, precioO:3.50 },
+    // Pan
+    { id:'P023', nombre:'Pan Molde Bimbo Grande', cat:'Pan', stock:39, precioR:8.90, precioO:7.90 },
+    { id:'P024', nombre:'Pan Francés x10 unid', cat:'Pan', stock:6, precioR:3.50, precioO:0 },
+    { id:'P025', nombre:'Pan de Yema x6', cat:'Pan', stock:22, precioR:4.50, precioO:3.80 },
+  ];
+
+  // CLIENTES QUATTRIPUNTOS
+  state.clientes = [
+    { id:'C001', nombre:'Rosa Huamaní Quispe',     dni:'42318756', puntos:1840, compras:92000, ultimo:'Hoy 09:15',     nivel:'Oro' },
+    { id:'C002', nombre:'Carlos Pacotaype',         dni:'31245678', puntos:1450, compras:72500, ultimo:'Hoy 08:40',     nivel:'Plata' },
+    { id:'C003', nombre:'Lucía Bendezú Flores',     dni:'29876543', puntos:1120, compras:56000, ultimo:'Ayer',          nivel:'Plata' },
+    { id:'C004', nombre:'Jorge Quispe Salas',       dni:'47123456', puntos:890,  compras:44500, ultimo:'Ayer',          nivel:'Bronce' },
+    { id:'C005', nombre:'Sandra Ccorahua',          dni:'38765432', puntos:760,  compras:38000, ultimo:'Lun 12/05',    nivel:'Bronce' },
+    { id:'C006', nombre:'Pedro Flores Mendoza',     dni:'19234567', puntos:620,  compras:31000, ultimo:'Lun 12/05',    nivel:'Bronce' },
+    { id:'C007', nombre:'Martha Mendoza Torres',    dni:'55678901', puntos:450,  compras:22500, ultimo:'Dom 11/05',    nivel:'Estándar' },
+    { id:'C008', nombre:'Iván Ccori Huallpa',       dni:'66789012', puntos:310,  compras:15500, ultimo:'Dom 11/05',    nivel:'Estándar' },
+    { id:'C009', nombre:'Elena Quispe Vda.',        dni:'77890123', puntos:180,  compras:9000,  ultimo:'Sáb 10/05',    nivel:'Estándar' },
+    { id:'C010', nombre:'Adrián Camargo Robles',    dni:'88901234', puntos:95,   compras:4750,  ultimo:'Vie 09/05',    nivel:'Estándar' },
+  ];
+}
+
+/* ─── NAVEGACIÓN SPA ─── */
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (target) target.classList.add('active');
+  const navItem = document.querySelector(`.nav-item[data-page="${page}"]`);
+  if (navItem) navItem.classList.add('active');
+  state.activePage = page;
+  // re-init lucide for new page
+  lucide.createIcons();
+  // render specific pages
+  if (page === 'csd') renderCSD();
+  if (page === 'inventario') renderInventario();
+  if (page === 'quattripuntos') renderQuattri();
+  if (page === 'usuarios') renderUsers();
+}
+
+/* ─── SIDEBAR TOGGLE ─── */
+document.getElementById('toggle-sidebar').addEventListener('click', () => {
+  state.sidebarCollapsed = !state.sidebarCollapsed;
+  document.getElementById('sidebar').classList.toggle('collapsed', state.sidebarCollapsed);
+  document.getElementById('main-content').classList.toggle('expanded', state.sidebarCollapsed);
+});
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => navigate(item.dataset.page));
+});
+
+/* ─── MODAL ─── */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+/* ─── TOAST ─── */
+function toast(msg, type = 'info') {
+  const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => {
+    el.style.animation = 'slideOut 0.3s ease forwards';
+    setTimeout(() => el.remove(), 300);
+  }, 3000);
+}
+
+/* ─── BADGE HELPERS ─── */
+function priorBadge(p) {
+  const map = { Crítica:'badge-red', Alta:'badge-orange', Media:'badge-yellow', Baja:'badge-blue' };
+  const dotMap = { Crítica:'prio-critica', Alta:'prio-alta', Media:'prio-media', Baja:'prio-baja' };
+  return `<span class="badge ${map[p]||'badge-gray'}"><span class="prio-dot ${dotMap[p]||''}"></span>${p}</span>`;
+}
+function estadoBadge(e) {
+  const map = { Abierto:'badge-red', 'En Proceso':'badge-blue', Resuelto:'badge-green', Cerrado:'badge-gray' };
+  return `<span class="badge ${map[e]||'badge-gray'}">${e}</span>`;
+}
+function catBadge(c) {
+  const col = CAT_COLORS[c] || { bg:'#f3f4f6', text:'#374151' };
+  return `<span class="badge" style="background:${col.bg};color:${col.text};">${c}</span>`;
+}
+function stockBadge(s) {
+  if (s < 10) return '<span class="badge badge-red">Crítico</span>';
+  if (s < 30) return '<span class="badge badge-yellow">Bajo</span>';
+  if (s < 80) return '<span class="badge badge-blue">Normal</span>';
+  return '<span class="badge badge-green">Alto</span>';
+}
+function stockBar(s) {
+  const pct = Math.min(100, Math.round(s / 300 * 100));
+  const color = s < 10 ? '#ef4444' : s < 30 ? '#f59e0b' : '#22c55e';
+  return `<span class="stock-bar"><span class="stock-fill" style="width:${pct}%;background:${color};"></span></span>`;
+}
+function nivelBadge(n) {
+  const map = { Oro:'badge-yellow', Plata:'badge-gray', Bronce:'badge-orange', Estándar:'badge-blue' };
+  return `<span class="badge ${map[n]||'badge-gray'}">${n}</span>`;
+}
+
+/* ─── RENDER: DASHBOARD ─── */
+function renderDashboard() {
+  document.getElementById('last-update').textContent = new Date().toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit' });
+  // Animar métricas
+  animateCounter('m-ventas', 0, 48720, 1200, v => 'S/ ' + v.toLocaleString('es-PE'));
+  animateCounter('m-incidentes', 0, 5, 600, v => v);
+  animateCounter('m-puntos', 0, 7294, 1000, v => v.toLocaleString('es-PE'));
+  animateCounter('m-sla', 0, 92, 800, v => v + '%');
+
+  // Mini tabla tickets
+  const tbody = document.getElementById('mini-ticket-table');
+  const recent = state.csdTickets.slice(0, 5);
+  tbody.innerHTML = recent.map(t => `
+    <tr>
+      <td><span style="font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#ee121f;">${t.id}</span></td>
+      <td><span style="font-weight:500;">${t.usuario}</span></td>
+      <td><span class="tag">${t.tipo}</span></td>
+      <td>${priorBadge(t.prioridad)}</td>
+      <td>${estadoBadge(t.estado)}</td>
+      <td style="color:#9ca3af;font-size:12px;">${t.creado}</td>
+    </tr>
+  `).join('');
+  lucide.createIcons();
+}
+
+function animateCounter(id, from, to, dur, fmt) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const start = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - start) / dur);
+    const ease = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(Math.round(from + (to - from) * ease));
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ─── CHART.JS ─── */
+function initChart() {
+  const ctx = document.getElementById('chartPedidos');
+  if (!ctx) return;
+  const labels = ['10:00', '10:30', '11:00', '11:30', '12:00', '12:30'];
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: CATEGORIAS.map((cat, i) => ({
+        label: cat,
+        data: labels.map(() => Math.floor(Math.random() * 60) + 10),
+        backgroundColor: Object.values(CAT_COLORS)[i].dot + 'cc',
+        borderColor: Object.values(CAT_COLORS)[i].dot,
+        borderWidth: 1,
+        borderRadius: 4,
+        borderSkipped: false,
+      }))
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { font: { family: 'Barlow', size: 11, weight: '600' }, boxWidth: 10, padding: 16 } },
+        tooltip: { bodyFont: { family: 'Barlow' }, titleFont: { family: 'Barlow Condensed', weight: '700' } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Barlow', size: 11 } } },
+        y: { grid: { color: '#f3f4f6' }, ticks: { font: { family: 'Barlow', size: 11 } }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+/* ─── RENDER: CSD ─── */
+function renderCSD() {
+  const search = document.getElementById('csd-search').value.toLowerCase();
+  const fTipo   = document.getElementById('csd-filter-tipo').value;
+  const fPrio   = document.getElementById('csd-filter-prio').value;
+  const fEstado = document.getElementById('csd-filter-estado').value;
+
+  let data = state.csdTickets.filter(t => {
+    const matchSearch = !search || t.id.toLowerCase().includes(search) || t.usuario.toLowerCase().includes(search) || t.tipo.toLowerCase().includes(search);
+    const matchTipo   = !fTipo   || t.tipo === fTipo;
+    const matchPrio   = !fPrio   || t.prioridad === fPrio;
+    const matchEstado = !fEstado || t.estado === fEstado;
+    return matchSearch && matchTipo && matchPrio && matchEstado;
+  });
+
+  // summary cards
+  const counts = { Abierto: 0, 'En Proceso': 0, Resuelto: 0, Cerrado: 0 };
+  state.csdTickets.forEach(t => counts[t.estado]++);
+  document.getElementById('csd-summary-cards').innerHTML = [
+    { label:'Abiertos', val: counts['Abierto'], cls:'badge-red', icon:'alert-circle' },
+    { label:'En Proceso', val: counts['En Proceso'], cls:'badge-blue', icon:'loader' },
+    { label:'Resueltos', val: counts['Resuelto'], cls:'badge-green', icon:'check-circle' },
+    { label:'Cerrados', val: counts['Cerrado'], cls:'badge-gray', icon:'archive' },
+  ].map(s => `
+    <div class="metric-card" style="padding:16px;">
+      <div class="metric-top">
+        <span class="badge ${s.cls}" style="font-size:12px;padding:4px 10px;">${s.label}</span>
+      </div>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;margin-top:8px;">${s.val}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('csd-count-label').textContent = `${data.length} de ${state.csdTickets.length} tickets`;
+
+  const tbody = document.getElementById('csd-table-body');
+  const empty = document.getElementById('csd-empty');
+  if (data.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = data.map(t => `
+      <tr>
+        <td><span style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;color:#ee121f;">${t.id}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:28px;height:28px;border-radius:50%;background:#ee121f;color:white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;">
+              ${t.usuario.split(' ').map(w=>w[0]).join('').slice(0,2)}
+            </div>
+            <span style="font-weight:500;">${t.usuario}</span>
+          </div>
+        </td>
+        <td><span class="tag">${t.tipo}</span></td>
+        <td>${priorBadge(t.prioridad)}</td>
+        <td>${estadoBadge(t.estado)}</td>
+        <td style="font-size:12px;color:#6b7280;">${t.responsable || '<span style="color:#d1d5db;">Sin asignar</span>'}</td>
+        <td style="font-size:12px;color:#9ca3af;">${t.creado}</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-red" onclick="abrirModalEstado('${t.id}')">
+              Gestionar
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+  lucide.createIcons();
+}
+
+function abrirModalEstado(id) {
+  state.selectedTicketId = id;
+  const t = state.csdTickets.find(x => x.id === id);
+  document.getElementById('modal-ticket-id').textContent = `${id} — ${t.usuario} — ${t.tipo}`;
+  document.getElementById('modal-nuevo-estado').value = t.estado;
+  document.getElementById('modal-responsable').value = t.responsable || '';
+  openModal('modal-estado-ticket');
+}
+
+function guardarEstadoTicket() {
+  const t = state.csdTickets.find(x => x.id === state.selectedTicketId);
+  if (!t) return;
+  t.estado = document.getElementById('modal-nuevo-estado').value;
+  t.responsable = document.getElementById('modal-responsable').value;
+  closeModal('modal-estado-ticket');
+  renderCSD();
+  // Update badge
+  const activos = state.csdTickets.filter(x => x.estado === 'Abierto' || x.estado === 'En Proceso').length;
+  document.getElementById('badge-csd').textContent = activos;
+  toast(`Ticket ${state.selectedTicketId} actualizado a "${t.estado}"`, 'success');
+}
+
+function crearTicket() {
+  const usuario = document.getElementById('nt-usuario').value.trim();
+  if (!usuario) { toast('El nombre de usuario es obligatorio', 'error'); return; }
+  const newId = 'TK-' + (parseInt(state.csdTickets[0].id.split('-')[1]) + 1).toString().padStart(4,'0');
+  state.csdTickets.unshift({
+    id: newId,
+    usuario,
+    tipo: document.getElementById('nt-tipo').value,
+    prioridad: document.getElementById('nt-prioridad').value,
+    estado: 'Abierto',
+    responsable: '',
+    creado: new Date().toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit' }),
+    desc: document.getElementById('nt-descripcion').value,
+  });
+  closeModal('modal-nuevo-ticket');
+  document.getElementById('nt-usuario').value = '';
+  document.getElementById('nt-descripcion').value = '';
+  renderCSD();
+  toast(`Ticket ${newId} creado exitosamente`, 'success');
+}
+
+/* ─── RENDER: INVENTARIO ─── */
+function initCatTabs() {
+  const tabs = document.getElementById('cat-tabs');
+  const all = [{ label: 'Todos', value: 'all' }, ...CATEGORIAS.map(c => ({ label: c, value: c }))];
+  tabs.innerHTML = all.map(t => {
+    const col = CAT_COLORS[t.value];
+    const isActive = state.invCatFilter === t.value;
+    return `<button 
+      class="btn btn-sm ${isActive ? 'btn-red' : 'btn-outline'}"
+      style="${col && !isActive ? `border-color:${col.dot};color:${col.text};background:${col.bg};` : ''}"
+      onclick="setInvCat('${t.value}')">
+      ${col ? `<span style="width:8px;height:8px;border-radius:50%;background:${col.dot};display:inline-block;"></span>` : ''}
+      ${t.label}
+    </button>`;
+  }).join('');
+}
+
+function setInvCat(cat) {
+  state.invCatFilter = cat;
+  initCatTabs();
+  renderInventario();
+}
+
+function renderInventario() {
+  const search = (document.getElementById('inv-search')?.value || '').toLowerCase();
+  const fStock = document.getElementById('inv-filter-stock')?.value || '';
+
+  let data = state.inventario.filter(p => {
+    const matchCat    = state.invCatFilter === 'all' || p.cat === state.invCatFilter;
+    const matchSearch = !search || p.nombre.toLowerCase().includes(search) || p.cat.toLowerCase().includes(search) || p.id.toLowerCase().includes(search);
+    const matchStock  = !fStock || (fStock === 'critico' && p.stock < 10) || (fStock === 'bajo' && p.stock < 30) || (fStock === 'normal' && p.stock >= 30);
+    return matchCat && matchSearch && matchStock;
+  });
+
+  const catTitle = state.invCatFilter === 'all' ? 'Todos los Productos' : state.invCatFilter;
+  document.getElementById('inv-cat-title').textContent = catTitle;
+  document.getElementById('inv-count-label').textContent = `${data.length} producto${data.length !== 1 ? 's' : ''} encontrado${data.length !== 1 ? 's' : ''}`;
+
+  const tbody = document.getElementById('inv-table-body');
+  const empty = document.getElementById('inv-empty');
+  if (data.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = data.map(p => {
+      const desc = p.precioO > 0 ? Math.round((1 - p.precioO / p.precioR) * 100) : 0;
+      return `
+        <tr>
+          <td><span style="font-family:'Barlow Condensed',sans-serif;font-weight:700;color:#9ca3af;">${p.id}</span></td>
+          <td><span style="font-weight:600;">${p.nombre}</span></td>
+          <td>${catBadge(p.cat)}</td>
+          <td>
+            <span style="font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;">${p.stock}</span>
+            ${stockBar(p.stock)}
+          </td>
+          <td>${stockBadge(p.stock)}</td>
+          <td style="font-weight:600;">S/ ${p.precioR.toFixed(2)}</td>
+          <td>${p.precioO > 0 ? `<span style="color:#ee121f;font-weight:700;">S/ ${p.precioO.toFixed(2)}</span>` : '<span style="color:#d1d5db;">—</span>'}</td>
+          <td>${desc > 0 ? `<span class="badge badge-green">-${desc}%</span>` : '<span style="color:#d1d5db;">—</span>'}</td>
+          <td>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm btn-outline" onclick="editarStock('${p.id}')">Stock</button>
+              <button class="btn btn-sm btn-ghost" onclick="eliminarProducto('${p.id}')">
+                <i data-lucide="trash-2" style="width:12px;height:12px;"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+  lucide.createIcons();
+}
+
+function editarStock(id) {
+  const p = state.inventario.find(x => x.id === id);
+  if (!p) return;
+  const nuevo = prompt(`Nuevo stock para "${p.nombre}" (actual: ${p.stock}):`, p.stock);
+  if (nuevo !== null && !isNaN(nuevo) && nuevo !== '') {
+    p.stock = parseInt(nuevo);
+    renderInventario();
+    toast(`Stock de "${p.nombre}" actualizado a ${p.stock} unidades`, 'success');
+  }
+}
+
+function eliminarProducto(id) {
+  const p = state.inventario.find(x => x.id === id);
+  if (!p) return;
+  if (confirm(`¿Eliminar "${p.nombre}"?`)) {
+    state.inventario = state.inventario.filter(x => x.id !== id);
+    renderInventario();
+    toast(`"${p.nombre}" eliminado del inventario`, 'info');
+  }
+}
+
+function crearProducto() {
+  const nombre = document.getElementById('np-nombre').value.trim();
+  if (!nombre) { toast('El nombre del producto es obligatorio','error'); return; }
+  const lastId = state.inventario.length > 0 ? parseInt(state.inventario[state.inventario.length-1].id.replace('P','')) : 0;
+  state.inventario.push({
+    id: 'P' + (lastId + 1).toString().padStart(3,'0'),
+    nombre,
+    cat:    document.getElementById('np-categoria').value,
+    stock:  parseInt(document.getElementById('np-stock').value) || 0,
+    precioR:parseFloat(document.getElementById('np-precio').value) || 0,
+    precioO:parseFloat(document.getElementById('np-oferta').value) || 0,
+  });
+  closeModal('modal-nuevo-producto');
+  document.getElementById('np-nombre').value = '';
+  renderInventario();
+  toast(`Producto "${nombre}" agregado al inventario`, 'success');
+}
+
+function simularCargaCSV() {
+  const zone = document.getElementById('upload-zone');
+  zone.classList.add('drag');
+  toast('Procesando archivo CSV...', 'info');
+  setTimeout(() => {
+    // Simular 3 productos importados
+    const imports = [
+      { id:'P' + (state.inventario.length+1), nombre:'Mandarina Clementina (kg)', cat:'Frutas', stock:60, precioR:3.80, precioO:2.90 },
+      { id:'P' + (state.inventario.length+2), nombre:'Aceite Cil 1L', cat:'Abarrotes', stock:95, precioR:8.90, precioO:7.50 },
+      { id:'P' + (state.inventario.length+3), nombre:'Detergente Ariel 900g', cat:'Limpieza', stock:40, precioR:14.90, precioO:12.90 },
+    ];
+    state.inventario.push(...imports);
+    zone.classList.remove('drag');
+    renderInventario();
+    toast(`✅ Carga masiva completada · ${imports.length} productos importados`, 'success');
+  }, 1800);
+}
+
+/* ─── RENDER: QUATTRIPUNTOS ─── */
+function renderQuattri() {
+  const total = state.clientes.length;
+  const totalPts = state.clientes.reduce((s,c) => s + c.puntos, 0);
+  document.getElementById('q-total-clientes').textContent = total;
+  document.getElementById('q-total-puntos').textContent = totalPts.toLocaleString('es-PE');
+  document.getElementById('q-canjeados').textContent = '3,840';
+
+  const search = (document.getElementById('q-search')?.value || '').toLowerCase();
+  let data = state.clientes.filter(c => !search || c.nombre.toLowerCase().includes(search) || c.dni.includes(search));
+  data = [...data].sort((a,b) => b.puntos - a.puntos);
+
+  const maxPts = data[0]?.puntos || 1;
+  const tbody = document.getElementById('quattri-table-body');
+  tbody.innerHTML = data.map((c, i) => {
+    const rank = i + 1;
+    const rankCls = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-n';
+    const barW = Math.round(c.puntos / maxPts * 100);
+    return `
+      <tr>
+        <td><div class="rank-badge ${rankCls}">${rank}</div></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:32px;height:32px;border-radius:50%;background:${rank<=3?'#ee121f':'#6b7280'};color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">
+              ${c.nombre.split(' ').map(w=>w[0]).join('').slice(0,2)}
+            </div>
+            <div>
+              <div style="font-weight:600;font-size:13px;">${c.nombre}</div>
+            </div>
+          </div>
+        </td>
+        <td style="font-family:monospace;font-size:12px;color:#6b7280;">${c.dni}</td>
+        <td>
+          <span style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:#ee121f;">${c.puntos.toLocaleString('es-PE')}</span>
+          <span style="font-size:11px;color:#9ca3af;margin-left:2px;">pts</span>
+        </td>
+        <td>
+          <div class="points-bar-wrap"><div class="points-bar" style="width:${barW}%;"></div></div>
+        </td>
+        <td style="font-weight:600;">S/ ${c.compras.toLocaleString('es-PE')}</td>
+        <td style="font-size:12px;color:#9ca3af;">${c.ultimo}</td>
+        <td>${nivelBadge(c.nivel)}</td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="openModal('modal-ajuste-puntos');document.getElementById('ap-cliente').value='${c.nombre}'">
+            Ajustar
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+  lucide.createIcons();
+}
+
+function aplicarAjuste() {
+  const cliente = document.getElementById('ap-cliente').value.trim();
+  const op = document.getElementById('ap-operacion').value;
+  const qty = parseInt(document.getElementById('ap-cantidad').value) || 0;
+  if (!cliente || !qty) { toast('Completa todos los campos','error'); return; }
+  const c = state.clientes.find(x => x.nombre.toLowerCase().includes(cliente.toLowerCase()));
+  if (c) {
+    if (op === 'sumar') c.puntos += qty;
+    else if (op === 'restar') c.puntos = Math.max(0, c.puntos - qty);
+    else c.puntos = qty;
+  }
+  closeModal('modal-ajuste-puntos');
+  document.getElementById('ap-cliente').value = '';
+  document.getElementById('ap-cantidad').value = '';
+  renderQuattri();
+  toast(`Puntos ajustados para "${cliente}"`, 'success');
+}
+
+/* ─── RENDER: USUARIOS ─── */
+function renderUsers() {
+  const users = [
+    { nombre:'Javier Alfaro',    email:'j.alfaro@plaza4.pe',     rol:'Super Admin',  estado:'Activo',   acceso:'Hoy 08:00' },
+    { nombre:'Ana Torres',       email:'a.torres@plaza4.pe',      rol:'CSD Agente',   estado:'Activo',   acceso:'Hoy 07:45' },
+    { nombre:'Luis Quispe',      email:'l.quispe@plaza4.pe',      rol:'Supervisor',   estado:'Activo',   acceso:'Ayer' },
+    { nombre:'María Condori',    email:'m.condori@plaza4.pe',     rol:'Inventario',   estado:'Activo',   acceso:'Hoy 09:10' },
+    { nombre:'Pedro Ccoa',       email:'p.ccoa@plaza4.pe',        rol:'Delivery',     estado:'Activo',   acceso:'Hoy 06:30' },
+    { nombre:'Elena Vásquez',    email:'e.vasquez@plaza4.pe',     rol:'CSD Agente',   estado:'Inactivo', acceso:'Hace 5 días' },
+    { nombre:'Roberto Huanca',   email:'r.huanca@plaza4.pe',      rol:'Caja',         estado:'Activo',   acceso:'Hoy 08:20' },
+    { nombre:'Diana Palomino',   email:'d.palomino@plaza4.pe',    rol:'Caja',         estado:'Activo',   acceso:'Hoy 07:58' },
+  ];
+  document.getElementById('users-table').innerHTML = users.map(u => `
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:32px;height:32px;border-radius:50%;background:#ee121f;color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">
+            ${u.nombre.split(' ').map(w=>w[0]).join('').slice(0,2)}
+          </div>
+          <span style="font-weight:600;">${u.nombre}</span>
+        </div>
+      </td>
+      <td style="color:#6b7280;font-size:13px;">${u.email}</td>
+      <td><span class="tag">${u.rol}</span></td>
+      <td>${u.estado==='Activo' ? '<span class="badge badge-green">Activo</span>' : '<span class="badge badge-gray">Inactivo</span>'}</td>
+      <td style="font-size:12px;color:#9ca3af;">${u.acceso}</td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          <button class="btn btn-sm btn-outline" onclick="toast('Editar usuario próximamente','info')">Editar</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+  lucide.createIcons();
+}
+
+/* ─── DRAG & DROP CSV ─── */
+function initDragDrop() {
+  const zone = document.getElementById('upload-zone');
+  if (!zone) return;
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+  zone.addEventListener('drop', e => { e.preventDefault(); simularCargaCSV(); });
+}
+
+/* ─── CLOCK ─── */
+function updateClock() {
+  const el = document.getElementById('last-update');
+  if (el) el.textContent = new Date().toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit' });
+}
+
+/* ─── INIT ─── */
+document.addEventListener('DOMContentLoaded', () => {
+  lucide.createIcons();
+  initData();
+  initCatTabs();
+  renderDashboard();
+  initChart();
+  initDragDrop();
+  setInterval(updateClock, 60000);
+});
+</script>
+</body>
+</html>
